@@ -133,6 +133,17 @@ pub struct Database {
     path: PathBuf,
 }
 
+const SCHEDULED_POSTS: &str = "deleted_at IS NULL AND status = 1";
+
+#[cfg(all(
+    feature = "siri-preview",
+    debug_assertions,
+    target_os = "macos",
+    target_arch = "aarch64"
+))]
+#[path = "../../siri/count.rs"]
+pub(crate) mod siri_count;
+
 #[derive(Debug, Clone, Copy)]
 struct SchemaMigration {
     version: u16,
@@ -744,11 +755,7 @@ impl Database {
                     "posts",
                     "deleted_at IS NULL AND status = 0",
                 )?,
-                scheduled: count_matching_rows(
-                    &connection,
-                    "posts",
-                    "deleted_at IS NULL AND status = 1",
-                )?,
+                scheduled: count_matching_rows(&connection, "posts", SCHEDULED_POSTS)?,
                 publishing: count_matching_rows(
                     &connection,
                     "posts",
@@ -12549,6 +12556,17 @@ mod tests {
                 },
             )
             .expect("post should schedule");
+        #[cfg(all(
+            feature = "siri-preview",
+            debug_assertions,
+            target_os = "macos",
+            target_arch = "aarch64"
+        ))]
+        {
+            let now = "2026-06-24T15:00:00Z".parse::<chrono::DateTime<chrono::Utc>>().unwrap();
+            assert_eq!(super::siri_count::review(&database, false, now), Some((1, 0)));
+            assert_eq!(super::siri_count::review(&database, true, now), Some((0, 0)));
+        }
 
         database
             .connection()
@@ -12569,6 +12587,17 @@ mod tests {
                 ],
             )
             .expect("fixture should mutate post content");
+        #[cfg(all(
+            feature = "siri-preview",
+            debug_assertions,
+            target_os = "macos",
+            target_arch = "aarch64"
+        ))]
+        {
+            let now = "2026-06-24T15:00:00Z".parse::<chrono::DateTime<chrono::Utc>>().unwrap();
+            assert_eq!(super::siri_count::review(&database, false, now), Some((1, 1)));
+            assert_eq!(super::siri_count::review(&database, true, now), Some((0, 0)));
+        }
 
         let summary = database
             .run_due_jobs("2026-06-24T15:00:00Z", 10)

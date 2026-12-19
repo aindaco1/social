@@ -28,6 +28,13 @@ pub fn run() {
                 .plugin(tauri_plugin_updater::Builder::new().build())?;
 
             let database = db::Database::initialize(app.handle())?;
+            #[cfg(all(
+                feature = "siri-preview",
+                debug_assertions,
+                target_os = "macos",
+                target_arch = "aarch64"
+            ))]
+            let _ = db::siri_count::OWNER.set(database.clone());
             app.manage(database);
             app.manage(local_ai_native::NativeAiState::default());
             ci_smoke::maybe_spawn(app);

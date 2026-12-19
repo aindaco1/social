@@ -6,6 +6,9 @@ authors = ["Dust Wave"]
 edition = "2024"
 rust-version = "1.85"
 
+[features]
+siri-preview = []
+
 [lib]
 name = "dust_wave_social_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
