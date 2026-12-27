@@ -68,9 +68,8 @@ jobs:
       fail-fast: false
       matrix:
         php: [ 8.2, 8.3 ]
-        laravel: [ ^10.47, ^11.0, ^12.0 ]
 
-    name: P${{ matrix.php }} - L${{ matrix.laravel }}
+    name: Mixpost (PHP ${{ matrix.php }})
 
     steps:
       - name: Checkout code
@@ -85,10 +84,6 @@ jobs:
           extensions: dom, curl, libxml, mbstring, zip, pcntl, mysql, pdo, sqlite, pdo_sqlite, bcmath, soap, intl, gd, exif, iconv, imagick, redis
           coverage: none
 
-      - name: Set Laravel version
-        run: |
-          sed -i 's/^10.47|^11.0|^12.0/${{ matrix.laravel }}/g' composer.json
-
       - name: Install composer dependencies
         uses: ramsey/composer-install@v2
         env:
@@ -96,6 +91,11 @@ jobs:
 
         with:
           composer-options: "--prefer-dist --no-interaction"
+
+      - name: Report the resolved framework and audit the installed dependencies
+        run: |
+          composer show laravel/framework
+          composer audit --no-interaction
 
       - name: Execute tests
         run: composer test

@@ -68,6 +68,8 @@ npm run build
 composer test
 ```
 
+The PHP workflow runs the Mixpost suite once on PHP 8.2 and once on PHP 8.3. Each job prints the Laravel version Composer installed and audits the dependency graph. The version range in `composer.json` describes package compatibility. The CI result covers only the resolved versions.
+
 ## Repository map
 
 - `resources/desktop/`: Vue desktop interface and bundled local-AI assets.
