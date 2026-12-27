@@ -6,8 +6,46 @@ on:
   pull_request:
     branches: [ main, develop ]
 
+permissions:
+  contents: read
+
+concurrency:
+  group: php-${{ github.event.pull_request.number && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      skip: ${{ steps.scope.outputs.skip }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Identify changes outside the Laravel package
+        id: scope
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        shell: bash
+        run: |
+          # HEAD is the tested merge on PRs. A missing parent, multi-commit
+          # push, rewritten history or comparison error keeps the full matrix.
+          if [[ -n "$BASE" && "$BASE" == "$(git rev-parse HEAD^1)" ]] &&
+             git diff --quiet --no-renames --ignore-submodules=none "$BASE" HEAD -- . \
+               ':!docs/**' ':!README.md' ':!src-tauri/**' ':!native/**' \
+               ':!test/**' ':!resources/desktop/**' ':!workers/**' \
+               ':!platform-desktop.json' ':!vite.desktop.config.js' \
+               ':!.github/workflows/desktop.yml' \
+               ':!.github/workflows/media-staging.yml' \
+               ':!.github/workflows/tiktok-broker.yml'; then
+            echo 'skip=true' >> "$GITHUB_OUTPUT"
+          fi
+
   run-tests:
+    needs: changes
+    if: needs.changes.outputs.skip != 'true'
     runs-on: ubuntu-latest
 
     services:
@@ -36,7 +74,9 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v3
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
 
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
